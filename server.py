@@ -53,7 +53,13 @@ async def deco_unpin_client(mac: str) -> dict:
 async def deco_rename_client(mac: str, name: str) -> dict:
     """CHANGES THE ROUTER. Give one client a readable name.
     The router's control port is away for up to two minutes afterwards."""
-    return await in_thread("rename", mac, name)
+    return await in_thread("rename", {mac: name})
+
+
+@mcp.tool()
+async def deco_remove_clients(macs: list[str]) -> dict:
+    """CHANGES THE ROUTER. Forget offline clients; online clients are refused."""
+    return await in_thread("remove", macs)
 
 
 if __name__ == "__main__":

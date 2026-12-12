@@ -17,6 +17,8 @@ def build_parser():
     rename = commands.add_parser("rename")
     rename.add_argument("mac")
     rename.add_argument("name")
+    commands.add_parser("rename-file").add_argument("path")
+    commands.add_parser("remove").add_argument("macs", nargs="+")
     commands.add_parser("unpin").add_argument("mac")
     return parser
 
@@ -29,7 +31,12 @@ def execute(service, arguments):
     if arguments.command == "client":
         return service.client(arguments.mac)
     if arguments.command == "rename":
-        return service.rename(arguments.mac, arguments.name)
+        return service.rename({arguments.mac: arguments.name})
+    if arguments.command == "rename-file":
+        with open(arguments.path) as handle:
+            return service.rename(json.load(handle))
+    if arguments.command == "remove":
+        return service.remove(arguments.macs)
     return service.prefer(arguments.mac, getattr(arguments, "node", None))
 
 

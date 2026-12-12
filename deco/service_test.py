@@ -44,3 +44,19 @@ def test_a_failed_lookup_leaves_no_write_marker(tmp_path):
         service.prefer(MAC, "Cellar")
     guard.check()
     assert router.writes == []
+
+
+def test_rename_writes_a_few_clients_at_a_time(tmp_path):
+    macs = [f"AA-BB-CC-00-00-{number:02d}" for number in range(7)]
+    router = Router(*[{"mac": mac} for mac in macs])
+
+    @contextlib.contextmanager
+    def open_session(config, guard):
+        yield Session(router)
+
+    service = Service(Config("router", "e", "p", "", tmp_path),
+                      Guard(tmp_path), open_session, lambda host: True)
+    service.settle = lambda: False
+    result = service.rename({mac: "Lamp" for mac in macs})
+    assert len(result["renamed"]) == 5
+    assert [len(body["client_list"]) for _, body in router.writes] == [5]

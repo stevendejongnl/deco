@@ -6,7 +6,13 @@ choosing the preferred Deco of a client.
 
 ## Status
 
-Offline tests pass. It has not been run against a router yet, including the preferred-Deco write.
+Offline tests pass. Login, listing, pinning, renaming and removing have been run against one mesh
+in access point mode.
+
+- A pin is stored at once, but a client moves only when it reconnects, and some still do not.
+- The client list is the same for every node: the `device_mac` filter is ignored.
+- The router stops reading a large request. Renames are sent five at a time.
+- Reads can time out for a while after a write. Run the command again.
 
 ## Protocol
 
@@ -19,7 +25,8 @@ Offline tests pass. It has not been run against a router yet, including the pref
 |--------|-----|
 | 0x400F | Deco units in the mesh |
 | 0x4012 | Client list |
-| 0x4013 | Change a client, including `link_priority` (the preferred Deco) |
+| 0x4013 | Change clients: name, `link_priority` (the preferred Deco) |
+| 0x4090 | Remove offline clients from the list |
 
 ## Setup
 
@@ -45,10 +52,12 @@ Set these in the environment or in `~/.env`:
 .venv/bin/python -m deco.cli pin AA-BB-CC-00-00-01 "Attic"
 .venv/bin/python -m deco.cli unpin AA-BB-CC-00-00-01
 .venv/bin/python -m deco.cli rename AA-BB-CC-00-00-01 "Attic lamp"
+.venv/bin/python -m deco.cli rename-file names.json   # {"MAC": "name", ...}
+.venv/bin/python -m deco.cli remove AA-BB-CC-00-00-01
 claude mcp add -s user deco -- "$PWD/.venv/bin/python" "$PWD/server.py"
 ```
 
-MCP tools: `deco_nodes`, `deco_clients`, `deco_client`, `deco_pin_client`, `deco_unpin_client`, `deco_rename_client`.
+MCP tools: `deco_nodes`, `deco_clients`, `deco_client`, `deco_pin_client`, `deco_unpin_client`, `deco_rename_client`, `deco_remove_clients`.
 
 ## Safety
 

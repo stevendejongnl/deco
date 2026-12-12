@@ -1,6 +1,9 @@
 import base64
 
+import pytest
+
 from deco import mesh
+from deco.errors import DecoError
 
 MAC = "AA-BB-CC-00-00-01"
 
@@ -10,15 +13,15 @@ def encode(text):
 
 
 class Router:
-    def __init__(self, client):
-        self.client = client
+    def __init__(self, *clients):
+        self.clients = list(clients)
         self.writes = []
 
     def call(self, opcode, params=None):
         if opcode == mesh.DEVICE_LIST:
             return {"device_list": [{"nickname": "Attic", "device_id": "node-1"}]}
         if opcode == mesh.CLIENT_LIST:
-            return {"client_list": [self.client]}
+            return {"client_list": self.clients}
         self.writes.append((opcode, params))
 
 
@@ -51,3 +54,16 @@ def test_rename_sends_an_encoded_name():
     assert sent == {"mac": MAC, "name": encode("Attic lamp"), "ip": "x",
                     "user_set_name_type": True}
     assert result[0]["before"] == "lamp"
+
+
+def test_remove_sends_only_addresses():
+    router = Router({"mac": MAC, "online": False})
+    mesh.remove_clients(router.call, [MAC])
+    assert router.writes == [(mesh.CLIENT_REMOVE, {"client_list": [{"mac": MAC}]})]
+
+
+def test_remove_refuses_an_online_client():
+    router = Router({"mac": MAC, "online": True})
+    with pytest.raises(DecoError):
+        mesh.remove_clients(router.call, [MAC])
+    assert router.writes == []

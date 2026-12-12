@@ -6,6 +6,7 @@ from deco.errors import DecoError
 
 CLIENT_LIST = 0x4012
 CLIENT_SET = 0x4013
+CLIENT_REMOVE = 0x4090
 DEVICE_LIST = 0x400F
 
 
@@ -53,12 +54,17 @@ def list_clients(call):
             for row in client_rows(call)]
 
 
+def pick_clients(rows, macs):
+    """Return the rows for the given MACs, in the order asked."""
+    by_mac = {normalize_mac(row.get("mac", "")): row for row in rows}
+    missing = [mac for mac in macs if normalize_mac(mac) not in by_mac]
+    if missing:
+        raise DecoError(f"no client with MAC {', '.join(missing)}")
+    return [by_mac[normalize_mac(mac)] for mac in macs]
+
+
 def find_client(call, mac):
-    matches = [row for row in client_rows(call)
-               if normalize_mac(row.get("mac", "")) == normalize_mac(mac)]
-    if not matches:
-        raise DecoError(f"no client with MAC {mac}")
-    return matches[0]
+    return pick_clients(client_rows(call), [mac])[0]
 
 
 def find_node(call, name):
@@ -101,9 +107,20 @@ def with_name(row, name):
 
 def rename_clients(call, names, before_write=lambda: None):
     """Rename clients in one write. names maps a MAC to its new name."""
-    rows = [find_client(call, mac) for mac in names]
+    rows = pick_clients(client_rows(call), list(names))
     renamed = [with_name(row, name) for row, name in zip(rows, names.values())]
     before_write()
     call(CLIENT_SET, {"client_list": renamed})
     return [{"mac": row.get("mac"), "before": decode_name(row.get("name")), "requested": name}
             for row, name in zip(rows, names.values())]
+
+
+def remove_clients(call, macs, before_write=lambda: None):
+    """Forget offline clients. A client returns to the list when it connects again."""
+    rows = pick_clients(client_rows(call), macs)
+    online = [row["mac"] for row in rows if row.get("online")]
+    if online:
+        raise DecoError(f"refusing to remove online clients: {', '.join(online)}")
+    before_write()
+    call(CLIENT_REMOVE, {"client_list": [{"mac": row["mac"]} for row in rows]})
+    return [row["mac"] for row in rows]

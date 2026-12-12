@@ -5,6 +5,8 @@ from deco import config as settings
 from deco import mesh, ssh
 from deco.guard import Guard
 
+RENAME_BATCH = 5
+
 
 class Service:
     def __init__(self, config, guard, open_session=ssh.open_session,
@@ -31,13 +33,44 @@ class Service:
         return self.guard.wait_until_settled(
             functools.partial(self.is_open, self.config.host))
 
-    def rename(self, mac, name):
-        """Rename a client, wait for the router, then read the name back."""
+    def change(self, operation, *arguments):
+        """Run one write, wait for the router, then read the client list back."""
         with self.open_session(self.config, self.guard) as session:
-            result = mesh.rename_clients(session.call, {mac: name}, self.guard.record_write)[0]
+            result = operation(session.call, *arguments, self.guard.record_write)
         settled = self.settle()
-        stored = mesh.decode_name(self.client(mac).get("name")) if settled else None
-        return {**result, "settled": settled, "stored": stored}
+        rows = self.run(mesh.client_rows) if settled else []
+        return result, settled, rows
+
+    def rename_batch(self, names):
+        result, settled, rows = self.change(mesh.rename_clients, names)
+        stored = {mesh.normalize_mac(row["mac"]): mesh.decode_name(row.get("name"))
+                  for row in rows}
+        wrong = [item["mac"] for item in result
+                 if stored.get(mesh.normalize_mac(item["mac"])) != item["requested"]]
+        return {"renamed": result, "settled": settled, "not_stored": wrong}
+
+    def rename(self, names):
+        """Rename clients. names maps a MAC to its new name.
+
+        The router stops reading a large request, so this writes a few clients
+        at a time and stops at the first batch that does not stick.
+        """
+        total = {"renamed": [], "settled": True, "not_stored": []}
+        items = list(names.items())
+        for start in range(0, len(items), RENAME_BATCH):
+            batch = self.rename_batch(dict(items[start:start + RENAME_BATCH]))
+            total["renamed"] += batch["renamed"]
+            total["settled"] = batch["settled"]
+            total["not_stored"] += batch["not_stored"]
+            if total["not_stored"] or not total["settled"]:
+                break
+        return total
+
+    def remove(self, macs):
+        result, settled, rows = self.change(mesh.remove_clients, macs)
+        left = {mesh.normalize_mac(row["mac"]) for row in rows}
+        return {"removed": result, "settled": settled,
+                "still_listed": [mac for mac in result if mesh.normalize_mac(mac) in left]}
 
     def prefer(self, mac, node=None):
         """Change the preferred node, wait for the router, then read the result back."""

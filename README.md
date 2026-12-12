@@ -64,6 +64,11 @@ MCP tools: `deco_nodes`, `deco_clients`, `deco_client`, `deco_pin_client`, `deco
 .venv/bin/python -m pytest
 ```
 
+## License
+
+Copyright (c) 2026 Steven de Jong. GNU Affero General Public License v3.0 only, see `LICENSE`.
+The borrowed parts keep their MIT notices in `THIRD_PARTY_LICENSES`.
+
 ## Credits
 
 The framing is adapted from [pydeco](https://github.com/mthsg/pydeco) (MIT, mthsg). The handling

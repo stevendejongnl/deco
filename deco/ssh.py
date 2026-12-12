@@ -22,12 +22,6 @@ def port_is_open(host):
     return True
 
 
-def verify_host_key(transport, expected):
-    actual = hashlib.sha256(transport.get_remote_server_key().asbytes()).hexdigest()
-    if expected and actual != expected.lower():
-        raise DecoError(f"unexpected host key: {actual}")
-
-
 def authenticate(transport, config, guard):
     user = hashlib.sha1(config.email.encode()).hexdigest()
     try:
@@ -43,7 +37,8 @@ def open_session(config, guard):
     transport = paramiko.Transport(socket.create_connection((config.host, SSH_PORT), TIMEOUT))
     try:
         transport.start_client(timeout=TIMEOUT)
-        verify_host_key(transport, config.host_key)
+        key = transport.get_remote_server_key().asbytes()
+        guard.trust_host_key(hashlib.sha256(key).hexdigest(), config.host_key)
         authenticate(transport, config, guard)
         channel = transport.open_channel("direct-tcpip", SERVICE, ORIGIN, timeout=TIMEOUT)
         channel.settimeout(TIMEOUT)

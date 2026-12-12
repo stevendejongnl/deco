@@ -35,7 +35,7 @@ Set these in the environment or in `~/.env`:
 | `DECO_HOST` | Address of the main Deco |
 | `DECO_TPLINK_EMAIL` | Email of the TP-Link account |
 | `DECO_PASSWORD` | Password of the TP-Link account |
-| `DECO_HOST_KEY` | Optional SHA-256 (hex) of the SSH host key, to pin it |
+| `DECO_HOST_KEY` | Optional SHA-256 (hex) of the SSH host key; otherwise the first one seen is kept |
 
 ## Use
 

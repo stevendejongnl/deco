@@ -19,6 +19,7 @@ class Guard:
         self.sleep = sleep
         self.login_failed = directory / "login-failed"
         self.writing = directory / "writing"
+        self.host_key = directory / "host-key"
 
     def check(self):
         if self.login_failed.exists():
@@ -33,6 +34,14 @@ class Guard:
 
     def unlock(self):
         self.login_failed.unlink(missing_ok=True)
+
+    def trust_host_key(self, fingerprint, expected=""):
+        """Compare with the configured or first seen fingerprint."""
+        known = expected or (self.host_key.read_text() if self.host_key.exists() else "")
+        if known and fingerprint != known.lower():
+            raise DecoError(f"unexpected host key: {fingerprint}")
+        self.directory.mkdir(parents=True, exist_ok=True)
+        self.host_key.write_text(fingerprint)
 
     def record_write(self):
         self.directory.mkdir(parents=True, exist_ok=True)

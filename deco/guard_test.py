@@ -42,3 +42,11 @@ def test_waits_until_the_port_returns(tmp_path):
 def test_gives_up_when_the_port_stays_closed(tmp_path):
     guard = build(tmp_path)
     assert not guard.wait_until_settled(lambda: False)
+
+
+def test_keeps_the_first_host_key(tmp_path):
+    guard = build(tmp_path)
+    guard.trust_host_key("aa")
+    guard.trust_host_key("aa")
+    with pytest.raises(DecoError):
+        guard.trust_host_key("bb")

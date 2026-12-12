@@ -1,0 +1,71 @@
+# deco
+
+Client, command line and MCP server for a TP-Link Deco mesh. It talks to the router on the local
+network with the protocol of the Android app, so it can do things the web portal cannot, such as
+choosing the preferred Deco of a client.
+
+## Status
+
+Offline tests pass. It has not been run against a router yet, including the preferred-Deco write.
+
+## Protocol
+
+1. SSH to port 20001 of the main Deco. The user name is the SHA-1 (hex) of the TP-Link account
+   email, the password is the account password.
+2. A `direct-tcpip` channel to `127.0.0.1:20002`.
+3. Numbered requests with a JSON body.
+
+| Opcode | Use |
+|--------|-----|
+| 0x400F | Deco units in the mesh |
+| 0x4012 | Client list |
+| 0x4013 | Change a client, including `link_priority` (the preferred Deco) |
+
+## Setup
+
+```
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+Set these in the environment or in `~/.env`:
+
+| Setting | Meaning |
+|---------|---------|
+| `DECO_HOST` | Address of the main Deco |
+| `DECO_TPLINK_EMAIL` | Email of the TP-Link account |
+| `DECO_PASSWORD` | Password of the TP-Link account |
+| `DECO_HOST_KEY` | Optional SHA-256 (hex) of the SSH host key, to pin it |
+
+## Use
+
+```
+.venv/bin/python -m deco.cli nodes
+.venv/bin/python -m deco.cli clients
+.venv/bin/python -m deco.cli pin AA-BB-CC-00-00-01 "Attic"
+.venv/bin/python -m deco.cli unpin AA-BB-CC-00-00-01
+claude mcp add -s user deco -- "$PWD/.venv/bin/python" "$PWD/server.py"
+```
+
+MCP tools: `deco_nodes`, `deco_clients`, `deco_client`, `deco_pin_client`, `deco_unpin_client`.
+
+## Safety
+
+- One login attempt. The router reportedly locks SSH after repeated failures, so after a refused
+  login nothing connects until you run `python -m deco.cli unlock`.
+- After a write the router can close the port for a minute or more. The write tools wait for it
+  to return and then read the value back.
+- TP-Link can change or close this interface in a firmware update.
+
+## Tests
+
+```
+.venv/bin/pip install pytest
+.venv/bin/python -m pytest
+```
+
+## Credits
+
+The framing is adapted from [pydeco](https://github.com/mthsg/pydeco) (MIT, mthsg). The handling
+of the pause after a write follows [deco-local](https://github.com/ukbodypilot/deco-local)
+(MIT, ukbodypilot). Not affiliated with TP-Link.

@@ -13,6 +13,8 @@ in access point mode.
 - The client list is the same for every node: the `device_mac` filter is ignored.
 - The router stops reading a large request. Renames are sent five at a time.
 - Reads can time out for a while after a write. Run the command again.
+- A rebooted Deco can present a new SSH host key. If you know it rebooted, delete the `host-key`
+  file in the state directory.
 
 ## Protocol
 

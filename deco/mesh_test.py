@@ -42,3 +42,12 @@ def test_clients_show_names_and_pinned_node():
     router = Router({"mac": MAC, "name": encode("lamp"), "link_priority": pin})
     listed = mesh.list_clients(router.call)[0]
     assert (listed["name"], listed["pinned_to"]) == ("lamp", "Attic")
+
+
+def test_rename_sends_an_encoded_name():
+    router = Router({"mac": MAC, "name": encode("lamp"), "ip": "x"})
+    result = mesh.rename_clients(router.call, {MAC: "Attic lamp"})
+    sent = router.writes[0][1]["client_list"][0]
+    assert sent == {"mac": MAC, "name": encode("Attic lamp"), "ip": "x",
+                    "user_set_name_type": True}
+    assert result[0]["before"] == "lamp"

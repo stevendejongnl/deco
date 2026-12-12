@@ -89,3 +89,21 @@ def set_preference(call, mac, node=None, before_write=lambda: None):
     call(CLIENT_SET, {"client_list": [after]})
     return {"mac": before.get("mac"), "before": before.get("link_priority"),
             "requested": after["link_priority"]}
+
+
+def encode_name(text):
+    return base64.b64encode(text.encode()).decode()
+
+
+def with_name(row, name):
+    return {**row, "name": encode_name(name), "user_set_name_type": True}
+
+
+def rename_clients(call, names, before_write=lambda: None):
+    """Rename clients in one write. names maps a MAC to its new name."""
+    rows = [find_client(call, mac) for mac in names]
+    renamed = [with_name(row, name) for row, name in zip(rows, names.values())]
+    before_write()
+    call(CLIENT_SET, {"client_list": renamed})
+    return [{"mac": row.get("mac"), "before": decode_name(row.get("name")), "requested": name}
+            for row, name in zip(rows, names.values())]

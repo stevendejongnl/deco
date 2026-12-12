@@ -44,10 +44,11 @@ Set these in the environment or in `~/.env`:
 .venv/bin/python -m deco.cli clients
 .venv/bin/python -m deco.cli pin AA-BB-CC-00-00-01 "Attic"
 .venv/bin/python -m deco.cli unpin AA-BB-CC-00-00-01
+.venv/bin/python -m deco.cli rename AA-BB-CC-00-00-01 "Attic lamp"
 claude mcp add -s user deco -- "$PWD/.venv/bin/python" "$PWD/server.py"
 ```
 
-MCP tools: `deco_nodes`, `deco_clients`, `deco_client`, `deco_pin_client`, `deco_unpin_client`.
+MCP tools: `deco_nodes`, `deco_clients`, `deco_client`, `deco_pin_client`, `deco_unpin_client`, `deco_rename_client`.
 
 ## Safety
 

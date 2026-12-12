@@ -14,6 +14,9 @@ def build_parser():
     pin = commands.add_parser("pin")
     pin.add_argument("mac")
     pin.add_argument("node")
+    rename = commands.add_parser("rename")
+    rename.add_argument("mac")
+    rename.add_argument("name")
     commands.add_parser("unpin").add_argument("mac")
     return parser
 
@@ -25,6 +28,8 @@ def execute(service, arguments):
         return getattr(service, arguments.command)()
     if arguments.command == "client":
         return service.client(arguments.mac)
+    if arguments.command == "rename":
+        return service.rename(arguments.mac, arguments.name)
     return service.prefer(arguments.mac, getattr(arguments, "node", None))
 
 
